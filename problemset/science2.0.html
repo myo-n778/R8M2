@@ -1490,19 +1490,21 @@ function m2UnitLabel_(raw) {
                 if (errors.length) showModal('保存確認', [...new Set(errors)].join('\n'));
             } catch (error) { showModal('保存確認', error.message); }
         };
-        let code102ProfileBusy = false;
+        let code102ProfileBusy = false, pendingVisibility = null;
         window.saveStatusToSpreadsheet = async (profileField = 'status', visibility = false) => {
             if (code102ProfileBusy) return;
             const code = currentStudentCode();
             if (!code) return;
             code102ProfileBusy = true;
+            pendingVisibility = profileField === "visibility" ? visibility : null;
+            updateUserDisplay();
             try {
                 const revisionKey = 'r8m2_profile_revision_' + code;
                 const revision = Number(localStorage.getItem(revisionKey) || 0);
                 await code102Submit({action:'updateStatus',spreadsheetId:getSpreadsheetIdFromInput(),userId:code,dbName:USER_NAME,userClass:USER_CLASS,userNumber:USER_NUMBER,isPublic:(profileField==='visibility'?visibility:isRankingPublic)?'1':'0',status:USER_STATUS||'',sessionId:crypto.randomUUID(),profileRevision:revision,profileField});
                 void window.syncAllFromSpreadsheet(true, { force: true });
             } catch(error) { showModal('保存確認',error.message); }
-            finally { code102ProfileBusy = false; }
+            finally { code102ProfileBusy = false; pendingVisibility = null; updateUserDisplay(); }
         };
         window.loadCode102Admin = async () => {
             const host = document.getElementById('code102-admin-output');
@@ -1567,7 +1569,9 @@ function m2UnitLabel_(raw) {
                 const publicLabel = isRankingPublic ? 'PUBLIC' : 'PRIVATE';
                 const labelSpan = document.createElement('span');
                 labelSpan.className = isRankingPublic ? 'text-[7px] text-amber-400/70 font-normal ml-1' : 'text-[7px] text-slate-300/80 font-normal ml-1';
-                labelSpan.textContent = publicLabel;
+                labelSpan.textContent = pendingVisibility === null ? publicLabel : (pendingVisibility ? 'PUBLIC' : 'PRIVATE') + '・保存中';
+                displayEl.disabled = code102ProfileBusy;
+                getEl('user-status-display').disabled = code102ProfileBusy;
                 const nameText = USER_NAME ? USER_NAME : '未登録';
                 const labelText = currentStudentCode() ? `ID ${currentStudentCode()} / ${USER_CLASS}-${USER_NUMBER} ` : '未設定 / ';
                 displayEl.textContent = `${labelText}${nameText}`;
@@ -1717,6 +1721,7 @@ function m2UnitLabel_(raw) {
             if (!confirm('ログアウトしますか？')) return;
             window.M2AiTutor?.logout();
             USER_NAME = '';
+            pendingVisibility = null;
             localStorage.removeItem('r8m2_student_code_v1');
             USER_CLASS = '';
             USER_NUMBER = '';
@@ -3467,6 +3472,7 @@ function m2UnitLabel_(raw) {
         }
 
         function applySyncedHistory(result, statsAtStart) {
+            if (!USER_NAME && result.identity?.kind === 'student') return;
             if (!currentStudentCode() && result.identity?.kind === 'student') {
                 localStorage.setItem('r8m2_resolved_legacy_key_v1', JSON.stringify([USER_CLASS, USER_NUMBER, USER_NAME]));
                 localStorage.setItem('r8m2_resolved_legacy_code_v1', result.identity.code);
@@ -3695,6 +3701,6 @@ function m2UnitLabel_(raw) {
         };
     </script>
 <script>QuizFeedback.mountSoundControl(document.getElementById('quiz-screen') || document.body);</script>
-<script defer src="./common/quiz-board.js?v=fbc66dbd9b41" data-subject="m2"></script>
+<script defer src="./common/quiz-board.js?v=7149b7ad5831" data-subject="m2"></script>
 </body>
 </html>

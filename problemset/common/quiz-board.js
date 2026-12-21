@@ -589,7 +589,18 @@ function parseAssignment(hash,ids) {
 const artMap = {"3-8":"w0", "3-7":"w5", "3-6":"w6", "3-5":"w8", "3-4":"w11", "3-3":"w7", "3-2":"w1", "3-1":"w2", "2-9":"u12", "2-8":"u13", "2-7":"u14", "2-6":"u15", "2-2":"u5", "2-1":"u12", "1-6":"w7", "1-5":"u3", "1-4":"u0", "1-3":"u2", "1-2":"u10", "1-1":"w6", "9-2":"u0", "9-1":"u1", "8-3":"u2", "8-1":"u3", "7-3":"u4", "7-1":"u5", "6-3":"u6", "6-2":"u7", "06-1":"u8", "05-1":"u9", "04-2":"u10", "04-1":"u11", "03":"u8", "02":"u11", "01":"u9", "2-3":"u15", "2-4":"u14", "2-5":"u13"};
 const surface = document.createElement('style');
 surface.textContent=theme.outer;
-shadow.innerHTML=`<style>${theme.inner}</style>
+shadow.innerHTML=`<style>${theme.inner}
+:host([data-version=old]) #account,#account[hidden]{display:none}
+#account{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:6px 0 9px;border-top:1px solid var(--edge);color:var(--muted)}
+#account button{font-size:12px;font-weight:700;min-height:34px;padding:4px 10px;border:1px solid var(--edge);border-radius:6px;color:inherit;white-space:nowrap}
+#account button:hover{border-color:currentColor}
+#account button:disabled{cursor:wait}
+#account #visibility{color:#006851;background:#e0f6ee;border-color:#a3decd}
+#account #visibility[aria-pressed=false]{color:#67460c;background:#fff2d7;border-color:#ecd19c}
+#account #status{min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:48%}
+#account #status span:not(:empty){margin-left:8px;font-weight:500}
+@media(max-width:600px){#account{gap:5px}#account button{padding:4px 7px;min-height:38px;font-size:11px}#account #status{flex:1;max-width:none}}
+</style>
   <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">${theme.icons}</svg>
   <div id="school" data-subject="${subject}">
     <header>
@@ -607,6 +618,11 @@ shadow.innerHTML=`<style>${theme.inner}</style>
           ${tool('RefreshCw','教材と成績を同期','sync')}
           ${tool('Settings','設定','settings')}
         </div>
+      </div>
+      <div id="account" class="frame" hidden>
+        <button id="visibility" data-act="visibility" aria-live="polite"></button>
+        <button id="status" data-act="status">STATUS<span></span></button>
+        <button data-act="logout">LOGOUT</button>
       </div>
     </header>
     <div class="frame" id="messages" role="status"></div>
@@ -796,7 +812,22 @@ function paintAppearance(remember=false){
   b.innerHTML=icon(stars?'Sun':'Moon')+'<span>'+(stars?'ライト':'星空')+'</span>';
   if(remember)try{localStorage.setItem(appearanceKey,appearance);}catch{}
 }
+function showAccount(){
+  const bar=$('#account');
+  bar.hidden=!USER_NAME||!!active||!!paused||gradedVisible()||!!result||!!starting;
+  const v=$('#visibility'),status=$('#status');
+  const waiting=middle&&code102ProfileBusy;
+  const target=middle?pendingVisibility:null;
+  const label=(target??isRankingPublic)?'PUBLIC':'PRIVATE';
+  v.textContent=label+(target===null?'':'・保存中');
+  v.title=target!==null?'公開設定を保存中':(isRankingPublic?'ランキングを非公開にする':'ランキングを公開する');
+  v.setAttribute('aria-pressed',String(isRankingPublic));
+  v.disabled=status.disabled=waiting;
+  status.querySelector('span').textContent=USER_STATUS;
+  status.title=USER_STATUS||'ステータスを変更';
+}
 function showHeader(){
+  showAccount();
   const busy=!!active||gradedVisible();
   host.style.setProperty('--scale',({small:.95,standard:1,large:1.1,xlarge:1.18})[currentFont()]);
   $('#profile').textContent=USER_NAME?[USER_CLASS, USER_NUMBER].filter(Boolean).join('-')+'　'+USER_NAME:'未登録';
@@ -1175,6 +1206,8 @@ shadow.addEventListener('click',e=>{
     case 'close':closePopup();break;
     case 'version':switchVersion(to);break;
     case 'verify':synchronize(true);break;
+    case 'visibility':native('active-user-display').click();break;
+    case 'status':native('user-status-display').click();break;
     case 'logout':closePopup();window.logoutUser();break;
     case 'sync':synchronize();break;
     case 'flag':{
@@ -1505,6 +1538,10 @@ function attach(){
   try{if(localStorage.getItem(versionKey)==='old')version='old';}catch{}
   try{if(localStorage.getItem(appearanceKey)==='stars')appearance='stars';}catch{}
   const bank=native('era-menu-container');
+  const profileWatcher=new MutationObserver(showAccount);
+  for(const id of ['active-user-display','user-status-display']){
+    profileWatcher.observe(native(id),{childList:true,subtree:true,characterData:true});
+  }
   const watcher=new MutationObserver(changes=>{
     try{
       const catalog=changes.some(c=>c.target===bank);
@@ -1518,7 +1555,7 @@ function attach(){
     }catch(error){fallback(error);}
   });
   function fallback(error){
-    watcher.disconnect();host.remove();surface.remove();
+    profileWatcher.disconnect();watcher.disconnect();host.remove();surface.remove();
     document.body.removeAttribute('data-board');
     document.body.removeAttribute('data-quiz-stars');
     disposeGraph();
