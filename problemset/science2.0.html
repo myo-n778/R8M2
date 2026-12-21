@@ -2622,8 +2622,16 @@ function m2UnitLabel_(raw) {
             return problems;
         }
 
+        const M2_LEGACY_CIRCUIT_ERA = "4-3電流2(合成抵抗・他)";
+        const M2_BASIC_CIRCUIT_ERA = "4-3電流2(合成抵抗・他)(基本)";
+        function m2HasBasicCircuitSet_(questions) {
+            return questions.filter(q => q.era === M2_BASIC_CIRCUIT_ERA && q.options.length === 4 && q.options.includes(q.answer)).length === 7;
+        }
+
         // Keep the original row for historical answers keyed by the question's position.
         function isM2PracticeQuestion_(question) {
+            if (question.era === M2_BASIC_CIRCUIT_ERA) return m2HasBasicCircuitSet_(masterDataTotal);
+            if (question.era === M2_LEGACY_CIRCUIT_ERA && m2HasBasicCircuitSet_(masterDataTotal)) return false;
             return question.id !== "2-7排出-7" ||
                 question.question !== "腎臓では、血液からこし出された液にブドウ糖や水分も含まれる。通常はその多くが血液へ戻される。仮に、こし出す量は変わらず、ブドウ糖と水分を血液へ戻すはたらきだけがなくなったとすると、尿に出るブドウ糖の量と尿量は通常に比べてどうなるか。";
         }
@@ -2729,6 +2737,8 @@ function m2UnitLabel_(raw) {
                 categories = allSheetNames;
             }
             
+            const circuitEraToHide = m2HasBasicCircuitSet_(masterDataTotal) ? M2_LEGACY_CIRCUIT_ERA : M2_BASIC_CIRCUIT_ERA;
+            categories = categories.filter(name => name !== circuitEraToHide);
             console.log('表示するカテゴリ順序:', categories);
             
             const eraSessionStats = buildEraSessionStats(unitHistory
