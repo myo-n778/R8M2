@@ -55,7 +55,7 @@
         dispose = () => { alive = false; clearTimeout(expiryTimer); if (answerInFlight) uncertain = true; controller?.abort(); host.replaceChildren(); };
         const root = el('details', undefined, host);
         root.className = 'm2-ai';
-        el('summary', '解説を見る', root);
+        el('summary', 'この問題について質問する', root);
         const body = el('div', undefined, root);
         body.className = 'm2-ai-body';
         el('p', '解説には誤りが含まれることがあります。疑問が残る場合は先生に確認してください。', body).className = 'm2-ai-notice';
