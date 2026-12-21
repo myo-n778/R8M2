@@ -2625,7 +2625,15 @@ function m2UnitLabel_(raw) {
         const M2_LEGACY_CIRCUIT_ERA = "4-3電流2(合成抵抗・他)";
         const M2_BASIC_CIRCUIT_ERA = "4-3電流2(合成抵抗・他)(基本)";
         function m2HasBasicCircuitSet_(questions) {
-            return questions.filter(q => q.era === M2_BASIC_CIRCUIT_ERA && q.options.length === 4 && q.options.includes(q.answer)).length === 7;
+            const circuit = questions.filter(q => q.era === M2_BASIC_CIRCUIT_ERA);
+            if (circuit.length !== 7 && circuit.length !== 11) return false;
+            const ids = new Set(circuit.map(q => q.id));
+            return circuit.every((q, i) =>
+                ids.has(`${M2_BASIC_CIRCUIT_ERA}-${i + 1}`) &&
+                typeof q.question === "string" && q.question.trim() &&
+                Array.isArray(q.options) && q.options.length === 4 &&
+                q.options.every(option => typeof option === "string" && option.trim()) &&
+                new Set(q.options).size === 4 && q.options.includes(q.answer));
         }
 
         // Keep the original row for historical answers keyed by the question's position.
