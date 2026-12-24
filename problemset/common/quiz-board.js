@@ -935,8 +935,11 @@ function heading(title,subtitle='',right='') {
   return `<div class="row heading"><div class="group"><h2>${title}</h2>${subtitle?`<div class="subtitle">${subtitle}</div>`:''}</div>${right}</div>`;
 }
 function board() {
+  const circuitNotice=middle && typeof m2CircuitUnavailable_==='function' &&
+    m2CircuitUnavailable_(masterDataTotal,runtimeConfigState?.activeSeasonId)
+    ? '<div class="stripe" role="status"><p class="fill">4-3（基本）の教材を取得できませんでした。</p><button class="secondary" data-act="sync">再読み込み</button></div>' : '';
   if(!indices().length){
-    root.innerHTML=heading('今日の演習')+'<div class="stripe"><p class="fill">教材の読み込みを待っています。</p><button class="secondary" data-act="sync">再読み込み</button></div>';
+    root.innerHTML=heading('今日の演習')+(circuitNotice||'<div class="stripe"><p class="fill">教材の読み込みを待っています。</p><button class="secondary" data-act="sync">再読み込み</button></div>');
     return;
   }
   if(s.after&&!indices().some(incomplete)){
@@ -949,7 +952,7 @@ function board() {
     <button data-act="school" data-after="0" aria-pressed="${!s.after}">授業中</button>
     <button data-act="school" data-after="1" aria-pressed="${s.after}">放課後</button></div>`;
   const modes=[['new','新しい順'],['old','古い順'],['recent','最終日順'],['weak','得点の低い順'],...(s.homework.size?[['home','宿題優先']]:[])];
-  root.innerHTML=heading(s.after?'残っている宿題':'今日の演習',`<button data-act="settings" aria-label="目標を設定" title="目標を設定">目標 <b>${s.after?s.target:s.goal}%</b>${s.after&&s.due?"　期限 "+s.due:""}</button>`,sw)+callout()+`
+  root.innerHTML=heading(s.after?'残っている宿題':'今日の演習',`<button data-act="settings" aria-label="目標を設定" title="目標を設定">目標 <b>${s.after?s.target:s.goal}%</b>${s.after&&s.due?"　期限 "+s.due:""}</button>`,sw)+callout()+circuitNotice+`
     <div class="filters"><div class="filter-tabs" role="group" aria-label="単元の絞り込み">${filters}</div>
       <div class="group tools">
         ${tool('Search','単元・問題を検索','search')}

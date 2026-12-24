@@ -2636,10 +2636,16 @@ function m2UnitLabel_(raw) {
                 new Set(q.options).size === 4 && q.options.includes(q.answer));
         }
 
+        function m2CircuitUnavailable_(questions, activeSeasonId) {
+            const physicsLoaded = String(activeSeasonId || '') === 'R8-4' ||
+                questions.some(q => /^4-[1-7](?!\d)/.test(String(q.era || '')));
+            return physicsLoaded && !m2HasBasicCircuitSet_(questions);
+        }
+
         // Keep the original row for historical answers keyed by the question's position.
         function isM2PracticeQuestion_(question) {
             if (question.era === M2_BASIC_CIRCUIT_ERA) return m2HasBasicCircuitSet_(masterDataTotal);
-            if (question.era === M2_LEGACY_CIRCUIT_ERA && m2HasBasicCircuitSet_(masterDataTotal)) return false;
+            if (question.era === M2_LEGACY_CIRCUIT_ERA) return false;
             return question.id !== "2-7排出-7" ||
                 question.question !== "腎臓では、血液からこし出された液にブドウ糖や水分も含まれる。通常はその多くが血液へ戻される。仮に、こし出す量は変わらず、ブドウ糖と水分を血液へ戻すはたらきだけがなくなったとすると、尿に出るブドウ糖の量と尿量は通常に比べてどうなるか。";
         }
@@ -2745,8 +2751,15 @@ function m2UnitLabel_(raw) {
                 categories = allSheetNames;
             }
             
-            const circuitEraToHide = m2HasBasicCircuitSet_(masterDataTotal) ? M2_LEGACY_CIRCUIT_ERA : M2_BASIC_CIRCUIT_ERA;
-            categories = categories.filter(name => name !== circuitEraToHide);
+            const basicCircuitReady = m2HasBasicCircuitSet_(masterDataTotal);
+            categories = categories.filter(name => name !== M2_LEGACY_CIRCUIT_ERA &&
+                (name !== M2_BASIC_CIRCUIT_ERA || basicCircuitReady));
+            if (!isWeakPointsMode && m2CircuitUnavailable_(masterDataTotal, runtimeConfigState?.activeSeasonId)) {
+                const notice = document.createElement('p');
+                notice.className = 'text-[12px] text-amber-300 py-2';
+                notice.textContent = '4-3（基本）の教材を取得できませんでした。教材を再同期してください。';
+                container.appendChild(notice);
+            }
             console.log('表示するカテゴリ順序:', categories);
             
             const eraSessionStats = buildEraSessionStats(unitHistory
@@ -3719,6 +3732,6 @@ function m2UnitLabel_(raw) {
         };
     </script>
 <script>QuizFeedback.mountSoundControl(document.getElementById('quiz-screen') || document.body);</script>
-<script defer src="./common/quiz-board.js?v=7149b7ad5831" data-subject="m2"></script>
+<script defer src="./common/quiz-board.js?v=20261224-m2-circuit" data-subject="m2"></script>
 </body>
 </html>
