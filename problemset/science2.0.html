@@ -2626,7 +2626,7 @@ function m2UnitLabel_(raw) {
         const M2_BASIC_CIRCUIT_ERA = "4-3電流2(合成抵抗・他)(基本)";
         function m2HasBasicCircuitSet_(questions) {
             const circuit = questions.filter(q => q.era === M2_BASIC_CIRCUIT_ERA);
-            if (circuit.length !== 7 && circuit.length !== 11) return false;
+            if (circuit.length < 7) return false;
             const ids = new Set(circuit.map(q => q.id));
             return circuit.every((q, i) =>
                 ids.has(`${M2_BASIC_CIRCUIT_ERA}-${i + 1}`) &&
